@@ -25,7 +25,7 @@ export function InviteResponder({
             <Button
               size="sm"
               disabled={pending}
-              onClick={() => startTransition(() => respondInviteAction(inv.id, true))}
+              onClick={() => startTransition(async () => { await respondInviteAction(inv.id, true); })}
             >
               Acceptera
             </Button>
@@ -33,7 +33,7 @@ export function InviteResponder({
               size="sm"
               variant="outline"
               disabled={pending}
-              onClick={() => startTransition(() => respondInviteAction(inv.id, false))}
+              onClick={() => startTransition(async () => { await respondInviteAction(inv.id, false); })}
             >
               Avböj
             </Button>
