@@ -98,7 +98,7 @@ export default async function MatchPage({ params }: { params: { id: string } }) 
     isCaptain  = !!cap?.length;
     isReporter = match.reported_by === user.id;
     if (cap?.length) {
-      captainSide = cap[0].team_id === match.home_team_id ? "home" : "away";
+      captainSide = cap[0]?.team_id === match.home_team_id ? "home" : "away";
     }
   }
 
