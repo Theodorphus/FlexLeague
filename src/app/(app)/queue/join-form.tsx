@@ -5,6 +5,7 @@ import { useState } from "react";
 import { joinQueueAction } from "@/actions/queue";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/submit-button";
 import { cn } from "@/lib/utils";
 
