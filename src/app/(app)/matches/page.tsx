@@ -82,7 +82,8 @@ export default async function MatchesPage() {
 
 function MatchRow({ m, myTeamIds }: { m: any; myTeamIds: Set<string> }) {
   const isMyMatch = myTeamIds.has(m.home?.id) || myTeamIds.has(m.away?.id);
-  const status    = STATUS_META[m.status] ?? STATUS_META.pending;
+  const DEFAULT_STATUS = { label: "Väntar", dot: "bg-zinc-400", badge: "bg-zinc-500/10 text-zinc-400 border-zinc-500/30" };
+  const status = STATUS_META[m.status] ?? DEFAULT_STATUS;
   const played    = m.status === "played";
 
   return (
