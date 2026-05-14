@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 
 export const metadata: Metadata = {
   title: "Spelare",
-  description: "ELO-leaderboard över alla spelare på FlexLeague.",
+  description: "Topplista över alla spelare på FlexLeague.",
 };
 
 const POSITION_LABELS: Record<string, string> = {
@@ -30,21 +30,18 @@ const RANK_STYLE = ["text-yellow-400", "text-zinc-300", "text-amber-600"];
 export default async function PlayersPage({
   searchParams,
 }: {
-  searchParams: { position?: string; city?: string };
+  searchParams: { position?: string };
 }) {
   const supabase = createSupabaseServerClient();
 
   let query = supabase
     .from("profiles")
-    .select("id, username, display_name, city, position, elo, matches_played, wins, losses")
+    .select("id, username, display_name, position, elo, matches_played, wins, losses")
     .order("elo", { ascending: false })
     .limit(100);
 
   if (searchParams.position && searchParams.position !== "all") {
     query = query.eq("position", searchParams.position);
-  }
-  if (searchParams.city) {
-    query = query.ilike("city", `%${searchParams.city}%`);
   }
 
   const { data: players } = await query;
@@ -59,58 +56,38 @@ export default async function PlayersPage({
           <div>
             <p className="text-sm font-medium text-blue-400 mb-1">Leaderboard</p>
             <h1 className="text-3xl font-extrabold tracking-tight">Spelare</h1>
-            <p className="mt-1 text-muted-foreground">{players?.length ?? 0} spelare rankade efter ELO</p>
+            <p className="mt-1 text-muted-foreground">{players?.length ?? 0} spelare rankade efter poäng</p>
           </div>
         </div>
       </div>
 
       {/* Filter */}
-      <div className="space-y-3">
-        <form method="get" className="flex gap-2 max-w-sm">
-          <input
-            type="text"
-            name="city"
-            defaultValue={searchParams.city ?? ""}
-            placeholder="Filtrera på stad…"
-            className="flex h-9 flex-1 rounded-lg border border-border/60 bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-          />
-          <button type="submit" className="rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity">
-            Sök
-          </button>
-          {searchParams.city && (
-            <a href="/players" className="flex items-center rounded-lg border border-border/60 px-3 text-sm text-muted-foreground hover:text-foreground transition-colors">✕</a>
-          )}
-        </form>
-
-        <div className="flex flex-wrap gap-2">
-          {positions.map((pos) => {
-            const active = (searchParams.position ?? "all") === pos;
-            const label  = pos === "all" ? "Alla" : (POSITION_LABELS[pos] ?? pos);
-            const href = pos === "all"
-              ? (searchParams.city ? `/players?city=${searchParams.city}` : "/players")
-              : (searchParams.city ? `/players?position=${pos}&city=${searchParams.city}` : `/players?position=${pos}`);
-            return (
-              <a
-                key={pos}
-                href={href}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  active
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                }`}
-              >
-                {label}
-              </a>
-            );
-          })}
-        </div>
+      <div className="flex flex-wrap gap-2">
+        {positions.map((pos) => {
+          const active = (searchParams.position ?? "all") === pos;
+          const label  = pos === "all" ? "Alla" : (POSITION_LABELS[pos] ?? pos);
+          const href   = pos === "all" ? "/players" : `/players?position=${pos}`;
+          return (
+            <a
+              key={pos}
+              href={href}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                active
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+              }`}
+            >
+              {label}
+            </a>
+          );
+        })}
       </div>
 
       {/* Ranking */}
       <Card className="overflow-hidden">
         <CardHeader className="border-b border-border/50 pb-4">
           <CardTitle className="text-base">Ranking</CardTitle>
-          <CardDescription>Sorterat efter ELO-rating</CardDescription>
+          <CardDescription>Sorterat efter poäng</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-border/50">
@@ -131,7 +108,7 @@ export default async function PlayersPage({
                       <span className="font-semibold text-sm truncate">{p.display_name}</span>
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {p.city ? `${p.city} · ` : ""}{p.matches_played} m · {winRate}%
+                      {p.matches_played} m · {winRate}%
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

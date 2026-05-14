@@ -76,13 +76,14 @@
     box-shadow: 0 0 40px hsl(142 72% 38% / 0.55);
   }
 
-  /* Subtilt sidbakgrundsrutnät för app-sidor */
+  /* Bakgrundsbild med mörkt overlay för app-sidor */
   .page-bg {
     background-image:
-      linear-gradient(hsl(217 33% 12% / 0.45) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(217 33% 12% / 0.45) 1px, transparent 1px);
-    background-size: 48px 48px;
+      linear-gradient(hsl(222 47% 4% / 0.75), hsl(222 47% 4% / 0.75)),
+      url("/Bakgrund.png");
+    background-size: cover;
     background-position: center center;
+    background-attachment: fixed;
   }
 
   /* Kortets lift-hover */

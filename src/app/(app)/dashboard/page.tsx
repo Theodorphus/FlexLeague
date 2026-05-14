@@ -46,7 +46,7 @@ export default async function DashboardPage() {
     ? Math.round((profile.wins / profile.matches_played) * 100) : 0;
 
   const STATS = [
-    { label: "ELO",      value: profile?.elo ?? 1200,          color: "text-primary" },
+    { label: "Poäng",    value: profile?.elo ?? 1200,          color: "text-primary" },
     { label: "Matcher",  value: profile?.matches_played ?? 0,  color: "text-foreground" },
     { label: "Vinster",  value: profile?.wins ?? 0,            color: "text-emerald-400" },
     { label: "Win rate", value: `${winRate}%`,                 color: "text-foreground" },
@@ -137,7 +137,7 @@ export default async function DashboardPage() {
               <Link key={t.id} href={`/teams/${t.id}`} className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 p-3 hover:bg-accent/50 transition-colors">
                 <div>
                   <div className="font-medium text-sm">{t.name}</div>
-                  <div className="text-xs text-muted-foreground">{t.city ?? "—"} · {t.format}</div>
+                  <div className="text-xs text-muted-foreground">{t.format}</div>
                 </div>
                 <Badge variant={row.role === "captain" ? "default" : "secondary"}>
                   {row.role === "captain" ? "Captain" : "Spelare"}
@@ -167,7 +167,7 @@ export default async function DashboardPage() {
                 <div className="text-sm font-medium">{m.home?.name} vs {m.away?.name}</div>
                 <div className="text-xs text-muted-foreground">{formatDateTime(m.scheduled_at)}</div>
               </div>
-              <Badge variant="outline" className="text-xs">{m.tier}</Badge>
+              <Badge variant={m.tier === "ranked" ? "default" : "secondary"} className="text-xs">{m.tier === "ranked" ? "Tävling" : "För skoj"}</Badge>
             </Link>
           ))}
         </CardContent>

@@ -2,6 +2,13 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { formatDateTime } from "@/lib/utils";
+import { ReportResultForm } from "./report-form";
+import { ConfirmResultButton } from "./confirm-button";
+import { BibRequestButton } from "./bib-request-button";
+import { MatchNoteForm } from "./match-note-form";
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const supabase = createSupabaseServerClient();
@@ -15,13 +22,6 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   const away = (data.away as any)?.name ?? "?";
   return { title: `${home} vs ${away}`, description: `Matchdetaljer för ${home} mot ${away} på FlexLeague.` };
 }
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { formatDateTime } from "@/lib/utils";
-import { ReportResultForm } from "./report-form";
-import { ConfirmResultButton } from "./confirm-button";
-import { BibRequestButton } from "./bib-request-button";
-import { MatchNoteForm } from "./match-note-form";
 
 const STATUS_LABELS: Record<string, string> = {
   pending:               "Väntar på tid",
@@ -123,7 +123,7 @@ export default async function MatchPage({ params }: { params: { id: string } }) 
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <Badge variant={match.tier === "ranked" ? "default" : "secondary"}>{match.tier}</Badge>
+          <Badge variant={match.tier === "ranked" ? "default" : "secondary"}>{match.tier === "ranked" ? "Tävling" : "För skoj"}</Badge>
           <Badge variant="outline">{match.format}</Badge>
           <Badge variant="outline">{STATUS_LABELS[match.status] ?? match.status}</Badge>
         </div>
@@ -295,7 +295,7 @@ function TeamRoster({
             </div>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span>{POSITION_LABELS[m.profiles?.position] ?? m.profiles?.position}</span>
-              <span className="tabular-nums">{m.profiles?.elo} ELO</span>
+              <span className="tabular-nums">{m.profiles?.elo} poäng</span>
             </div>
           </div>
         ))}

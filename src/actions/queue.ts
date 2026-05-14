@@ -27,7 +27,7 @@ export async function joinQueueAction(_prev: ActionState, formData: FormData): P
     availabilityDays,
     timeOfDay,
     groupSize:        rawSize ? parseInt(rawSize as string, 10) : undefined,
-    preferredCity:    formData.get("preferredCity") || undefined,
+    preferredArea:    (formData.get("preferredArea") as string) || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Ogiltigt formulär" };
 
@@ -59,7 +59,7 @@ export async function joinQueueAction(_prev: ActionState, formData: FormData): P
     availability_days: parsed.data.availabilityDays,
     time_of_day:       parsed.data.timeOfDay,
     group_size:        parsed.data.groupSize ?? null,
-    preferred_city:    parsed.data.preferredCity || null,
+    preferred_city:    parsed.data.preferredArea ?? null,
     status:            "waiting",
   });
 

@@ -5,7 +5,6 @@ import { useState } from "react";
 import { joinQueueAction } from "@/actions/queue";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/submit-button";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +60,7 @@ export function JoinQueueForm({
   const [kind, setKind] = useState<"solo" | "group" | "team">("solo");
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [selectedTimes, setSelectedTimes] = useState<string[]>([]);
+  const [selectedArea, setSelectedArea] = useState<string>("");
 
   function toggleDay(v: string) {
     setSelectedDays((prev) =>
@@ -75,9 +75,9 @@ export function JoinQueueForm({
 
   return (
     <form action={formAction} className="space-y-4">
-      {/* Hidden arrays skickas som JSON */}
       <input type="hidden" name="availabilityDays" value={JSON.stringify(selectedDays)} />
       <input type="hidden" name="timeOfDay"        value={JSON.stringify(selectedTimes)} />
+      <input type="hidden" name="preferredArea"    value={selectedArea} />
 
       <div className="space-y-2">
         <Label htmlFor="kind">Anmäler som</Label>
@@ -136,8 +136,8 @@ export function JoinQueueForm({
         <div className="space-y-2">
           <Label htmlFor="tier">Nivå</Label>
           <Select id="tier" name="tier" defaultValue="casual">
-            <option value="casual">Casual</option>
-            <option value="ranked">Ranked (ELO)</option>
+            <option value="casual">För skoj</option>
+            <option value="ranked">Tävling</option>
           </Select>
         </div>
       </div>
@@ -192,14 +192,31 @@ export function JoinQueueForm({
         )}
       </div>
 
+      {/* Område */}
       <div className="space-y-2">
-        <Label htmlFor="preferredCity">Stad (valfritt)</Label>
-        <Input id="preferredCity" name="preferredCity" placeholder="Göteborg" />
+        <Label>Föredraget område i Göteborg</Label>
+        <div className="flex flex-wrap gap-2">
+          {[
+            { value: "",         label: "Ingen preferens" },
+            { value: "nordost",  label: "Nordost" },
+            { value: "centrum",  label: "Centrum" },
+            { value: "sydvast",  label: "Sydväst" },
+            { value: "hisingen", label: "Hisingen" },
+          ].map((a) => (
+            <ToggleChip
+              key={a.value}
+              selected={selectedArea === a.value}
+              onClick={() => setSelectedArea(a.value)}
+            >
+              {a.label}
+            </ToggleChip>
+          ))}
+        </div>
       </div>
 
       {state.error && <p className="text-sm text-destructive">{state.error}</p>}
       {state.ok && <p className="text-sm text-emerald-400">Du är i kön!</p>}
-      <SubmitButton className="w-full">Ställ i kö</SubmitButton>
+      <SubmitButton className="w-full">Ställ dig i kö</SubmitButton>
     </form>
   );
 }

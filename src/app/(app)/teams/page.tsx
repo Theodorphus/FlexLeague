@@ -55,7 +55,7 @@ export default async function TeamsPage() {
                       </div>
                       <div>
                         <div className="font-semibold leading-tight">{t.name}</div>
-                        <div className="text-xs text-muted-foreground">{t.city ?? "Okänd stad"}</div>
+                        <div className="text-xs text-muted-foreground">{t.format}</div>
                       </div>
                     </div>
                     {t.is_open && (

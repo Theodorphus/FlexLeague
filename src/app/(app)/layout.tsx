@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOutAction } from "@/actions/auth";
@@ -33,9 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-md">
         <div className="container flex h-16 items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary">
-              <span className="text-xs font-black text-primary-foreground">FL</span>
-            </div>
+            <Image src="/Flex Favicon.png" alt="FlexLeague" width={43} height={43} className="rounded-lg" />
             <span className="font-bold tracking-tight">FlexLeague</span>
           </Link>
 

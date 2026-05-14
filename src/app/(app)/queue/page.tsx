@@ -14,6 +14,10 @@ export const metadata: Metadata = {
   description: "Ställ dig i kö och matchas mot ett lag på din nivå.",
 };
 
+const AREA_LABELS: Record<string, string> = {
+  nordost: "Nordost", centrum: "Centrum", sydvast: "Sydväst", hisingen: "Hisingen",
+};
+
 const DAY_LABELS: Record<string, string> = {
   monday: "Mån", tuesday: "Tis", wednesday: "Ons", thursday: "Tor", friday: "Fre",
   saturday: "Lör", sunday: "Sön", weekday: "Vardagar", weekend: "Helg",
@@ -53,7 +57,7 @@ export default async function QueuePage() {
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-amber-500/5 via-transparent to-transparent" />
         <div className="relative flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-sm font-medium text-amber-400 mb-1">Matchmaking</p>
+            <p className="text-sm font-medium text-amber-400 mb-1">Göteborg</p>
             <h1 className="text-3xl font-extrabold tracking-tight">Matchkö</h1>
             <p className="mt-1 text-muted-foreground">Anmäl lag eller dig själv. Admin parar ihop när det stämmer.</p>
           </div>
@@ -72,7 +76,7 @@ export default async function QueuePage() {
         {/* Formulär */}
         <Card className="border-border/60">
           <CardHeader className="border-b border-border/50 pb-4">
-            <CardTitle className="text-base">Ställ er i kö</CardTitle>
+            <CardTitle className="text-base">Ställ dig i kö</CardTitle>
             <CardDescription>Du behöver vara captain för att anmäla ett lag.</CardDescription>
           </CardHeader>
           <CardContent className="pt-5">
@@ -119,12 +123,12 @@ export default async function QueuePage() {
                   </div>
                   <div className="text-xs text-muted-foreground mt-0.5">
                     {formatPrefs(q.availability_days, q.time_of_day)}
-                    {q.preferred_city ? ` · ${q.preferred_city}` : ""}
+                    {q.preferred_city ? ` · ${AREA_LABELS[q.preferred_city] ?? q.preferred_city}` : ""}
                   </div>
                 </div>
                 <div className="flex gap-1.5 shrink-0 ml-3">
                   <Badge variant="outline" className="text-xs">{q.format}</Badge>
-                  <Badge variant={q.tier === "ranked" ? "default" : "secondary"} className="text-xs">{q.tier}</Badge>
+                  <Badge variant={q.tier === "ranked" ? "default" : "secondary"} className="text-xs">{q.tier === "ranked" ? "Tävling" : "För skoj"}</Badge>
                 </div>
               </div>
             ))}

@@ -115,7 +115,7 @@ function MatchRow({ m, myTeamIds }: { m: any; myTeamIds: Set<string> }) {
           <span className={`hidden sm:inline rounded-full border px-2 py-0.5 text-xs ${status.badge}`}>
             {status.label}
           </span>
-          <Badge variant={m.tier === "ranked" ? "default" : "secondary"} className="text-xs">{m.tier}</Badge>
+          <Badge variant={m.tier === "ranked" ? "default" : "secondary"} className="text-xs">{m.tier === "ranked" ? "Tävling" : "För skoj"}</Badge>
         </div>
       </div>
     </Link>

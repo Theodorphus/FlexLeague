@@ -48,7 +48,7 @@ export const joinQueueSchema = z
     availabilityDays: z.array(availabilityDaySchema).min(1, "Välj minst en dag"),
     timeOfDay:        z.array(timeOfDaySchema).min(1, "Välj minst en tid på dagen"),
     groupSize:        z.number().int().min(2).max(20).optional(),
-    preferredCity:    z.string().max(80).optional().or(z.literal("")),
+    preferredArea:    z.enum(["nordost", "centrum", "sydvast", "hisingen"]).optional(),
   })
   .refine((v) => v.kind !== "team" || !!v.teamId, {
     message: "teamId krävs när kind = 'team'",
