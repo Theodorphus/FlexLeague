@@ -30,9 +30,7 @@ export default function NewTeamPage() {
             <div className="space-y-2">
               <Label htmlFor="format">Format</Label>
               <Select id="format" name="format" defaultValue="7v7">
-                <option value="5v5">5v5</option>
                 <option value="7v7">7v7</option>
-                <option value="11v11">11v11</option>
               </Select>
             </div>
             <label className="flex items-center gap-2 text-sm">

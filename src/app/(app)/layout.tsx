@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOutAction } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
+import { ADMIN_EMAIL } from "@/lib/env";
+import { MobileNav, DesktopNavLink } from "./nav";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = createSupabaseServerClient();
@@ -15,42 +17,53 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .eq("id", user.id)
     .single();
 
+  const isAdmin = user.email === ADMIN_EMAIL;
+
+  const navLinks = [
+    { href: "/dashboard", label: "Dashboard" },
+    { href: "/players",   label: "Spelare" },
+    { href: "/teams",     label: "Lag" },
+    { href: "/queue",     label: "Kö" },
+    { href: "/matches",   label: "Matcher" },
+    ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
+  ];
+
   return (
     <div className="min-h-screen">
-      <header className="border-b">
+      <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-md">
         <div className="container flex h-16 items-center justify-between gap-4">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-md bg-primary" />
+          <Link href="/" className="flex items-center gap-2.5 shrink-0">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary">
+              <span className="text-xs font-black text-primary-foreground">FL</span>
+            </div>
             <span className="font-bold tracking-tight">FlexLeague</span>
           </Link>
-          <nav className="flex items-center gap-1">
-            <NavLink href="/dashboard">Dashboard</NavLink>
-            <NavLink href="/teams">Lag</NavLink>
-            <NavLink href="/queue">Kö</NavLink>
-            <NavLink href="/matches">Matcher</NavLink>
+
+          {/* Desktop nav */}
+          <nav className="hidden items-center gap-1 md:flex">
+            {navLinks.map(({ href, label }) => (
+              <DesktopNavLink key={href} href={href}>{label}</DesktopNavLink>
+            ))}
           </nav>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-muted-foreground md:inline">
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/profile"
+              className="hidden text-sm text-muted-foreground hover:text-foreground transition-colors md:inline"
+            >
               {profile?.display_name} · {profile?.elo ?? 1200}
-            </span>
+            </Link>
             <form action={signOutAction}>
               <Button variant="ghost" size="sm" type="submit">Logga ut</Button>
             </form>
+            {/* Mobile hamburger */}
+            <MobileNav links={navLinks} />
           </div>
         </div>
       </header>
-      <main className="container py-8">{children}</main>
+      <main className="page-bg min-h-[calc(100vh-4rem)]">
+        <div className="container py-8">{children}</div>
+      </main>
     </div>
-  );
-}
-
-function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-    >
-      {children}
-    </Link>
   );
 }

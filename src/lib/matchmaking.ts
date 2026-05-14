@@ -2,41 +2,36 @@
  * Matchmaking-algoritm.
  *
  * Indata: alla 'waiting'-poster i match_queue inom samma (format, tier).
- * Utdata: lista par (a, b) som ska matchas ihop.
+ * Utdata: lista par (a, b) som skapas som interest_matches för admin-granskning.
  *
- * Strategi (enkel men robust):
- * 1. Filtrera kandidater per format + tier.
- * 2. För 'ranked' tier: sortera på lagrating, para grannar inom max ELO-diff.
- * 3. För 'casual': sortera på createdAt, para FIFO. Stad får matcha först.
- * 4. Krav på tidsöverlapp om båda har available_from/to satt.
- *
- * Skala: O(n log n). För n < 10 000 räcker detta. När vi växer kan vi
- * partitionera per stad och köra parallellt.
+ * Strategi:
+ * 1. För 'ranked': sortera på lagrating, para grannar inom max ELO-diff.
+ * 2. För 'casual': FIFO. Stad matchas i första hand.
+ * 3. Dag/tid-preferenser jämförs om satta (minst ett gemensamt värde).
  */
 
 export interface QueueCandidate {
   id: string;
   teamId: string | null;
-  teamRating: number; // beräknad upstream
+  teamRating: number;
   city: string | null;
-  availableFrom: Date | null;
-  availableTo: Date | null;
+  availabilityDays: string[];
+  timeOfDay: string[];
   createdAt: Date;
 }
 
 export interface MatchPair {
   a: QueueCandidate;
   b: QueueCandidate;
+  eloDiff: number;
   reason: string;
 }
 
 const RANKED_MAX_ELO_DIFF = 200;
 
-function timeWindowsOverlap(a: QueueCandidate, b: QueueCandidate): boolean {
-  // Om antingen sida saknar fönster → tolka som "öppen för allt".
-  if (!a.availableFrom || !a.availableTo) return true;
-  if (!b.availableFrom || !b.availableTo) return true;
-  return a.availableFrom <= b.availableTo && b.availableFrom <= a.availableTo;
+function hasOverlap(a: string[], b: string[]): boolean {
+  if (!a.length || !b.length) return true;
+  return a.some((v) => b.includes(v));
 }
 
 function citiesCompatible(a: QueueCandidate, b: QueueCandidate): boolean {
@@ -44,9 +39,14 @@ function citiesCompatible(a: QueueCandidate, b: QueueCandidate): boolean {
   return a.city.toLowerCase() === b.city.toLowerCase();
 }
 
+function preferencesCompatible(a: QueueCandidate, b: QueueCandidate): boolean {
+  return hasOverlap(a.availabilityDays, b.availabilityDays) &&
+         hasOverlap(a.timeOfDay, b.timeOfDay);
+}
+
 export function findRankedPairs(candidates: QueueCandidate[]): MatchPair[] {
   const sorted = [...candidates].sort((x, y) => x.teamRating - y.teamRating);
-  const taken = new Set<string>();
+  const taken  = new Set<string>();
   const pairs: MatchPair[] = [];
 
   for (let i = 0; i < sorted.length; i++) {
@@ -55,17 +55,14 @@ export function findRankedPairs(candidates: QueueCandidate[]): MatchPair[] {
     for (let j = i + 1; j < sorted.length; j++) {
       const b = sorted[j];
       if (!b || taken.has(b.id)) continue;
-      if (b.teamRating - a.teamRating > RANKED_MAX_ELO_DIFF) break;
+      const diff = b.teamRating - a.teamRating;
+      if (diff > RANKED_MAX_ELO_DIFF) break;
       if (a.teamId && b.teamId && a.teamId === b.teamId) continue;
       if (!citiesCompatible(a, b)) continue;
-      if (!timeWindowsOverlap(a, b)) continue;
+      if (!preferencesCompatible(a, b)) continue;
       taken.add(a.id);
       taken.add(b.id);
-      pairs.push({
-        a,
-        b,
-        reason: `ranked: Δelo=${Math.round(b.teamRating - a.teamRating)}`,
-      });
+      pairs.push({ a, b, eloDiff: Math.round(diff), reason: `ranked: Δelo=${Math.round(diff)}` });
       break;
     }
   }
@@ -73,10 +70,8 @@ export function findRankedPairs(candidates: QueueCandidate[]): MatchPair[] {
 }
 
 export function findCasualPairs(candidates: QueueCandidate[]): MatchPair[] {
-  const sorted = [...candidates].sort(
-    (x, y) => x.createdAt.getTime() - y.createdAt.getTime()
-  );
-  const taken = new Set<string>();
+  const sorted = [...candidates].sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime());
+  const taken  = new Set<string>();
   const pairs: MatchPair[] = [];
 
   for (let i = 0; i < sorted.length; i++) {
@@ -87,10 +82,11 @@ export function findCasualPairs(candidates: QueueCandidate[]): MatchPair[] {
       if (!b || taken.has(b.id)) continue;
       if (a.teamId && b.teamId && a.teamId === b.teamId) continue;
       if (!citiesCompatible(a, b)) continue;
-      if (!timeWindowsOverlap(a, b)) continue;
+      if (!preferencesCompatible(a, b)) continue;
       taken.add(a.id);
       taken.add(b.id);
-      pairs.push({ a, b, reason: "casual: FIFO" });
+      const diff = Math.round(Math.abs(a.teamRating - b.teamRating));
+      pairs.push({ a, b, eloDiff: diff, reason: "casual: FIFO" });
       break;
     }
   }

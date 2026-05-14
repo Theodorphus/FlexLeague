@@ -77,7 +77,7 @@ create table public.match_queue (
   available_to    timestamptz,
   preferred_city  text,
   status          queue_status not null default 'waiting',
-  matched_into    uuid references public.matches(id) on delete set null, -- circular FK fixas nedan
+  matched_into    uuid, -- FK till matches läggs till nedan via ALTER TABLE
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now(),
   constraint queue_team_required_when_team_kind

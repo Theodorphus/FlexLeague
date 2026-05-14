@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/submit-button";
+import { GoogleAuthButton } from "@/components/google-auth-button";
 
 export default function SignUpPage() {
   const [state, formAction] = useFormState(signUpAction, {});
@@ -16,7 +17,15 @@ export default function SignUpPage() {
         <CardTitle>Skapa konto</CardTitle>
         <CardDescription>Gratis. Ingen bindning.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        <GoogleAuthButton label="Skapa konto med Google" />
+
+        <div className="flex items-center gap-3">
+          <div className="h-px flex-1 bg-border" />
+          <span className="text-xs text-muted-foreground">eller med e-post</span>
+          <div className="h-px flex-1 bg-border" />
+        </div>
+
         <form action={formAction} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="displayName">Visningsnamn</Label>

@@ -7,17 +7,88 @@ import { reportResultSchema } from "@/lib/validation";
 import { computeEloUpdates, type EloResult, type PlayerForElo } from "@/lib/elo";
 import type { ActionState } from "./auth";
 
-/**
- * Rapportera matchresultat. Endast captain i något av lagen får göra det
- * (RLS säkerställer detta för UPDATE på matches). Vi kör själva ELO-uppdateringen
- * med service-role eftersom elo_history och profiles.elo bara skrivs server-side.
- *
- * Endast 'ranked'-matcher påverkar ELO. Casual-matcher rapporteras men ger
- * inga rating-förändringar.
- */
+async function applyElo(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  matchId: string,
+  homeTeamId: string,
+  awayTeamId: string,
+  homeScore: number,
+  awayScore: number,
+) {
+  const { data: members } = await admin
+    .from("team_members")
+    .select("team_id, profile_id, profiles(elo, matches_played, wins, draws, losses)")
+    .in("team_id", [homeTeamId, awayTeamId]);
+  if (!members?.length) return;
+
+  const home: PlayerForElo[] = [];
+  const away: PlayerForElo[] = [];
+  for (const m of members as unknown as Array<{
+    team_id: string;
+    profile_id: string;
+    profiles: { elo: number; matches_played: number; wins: number; draws: number; losses: number } | null;
+  }>) {
+    const entry: PlayerForElo = {
+      profileId:     m.profile_id,
+      elo:           m.profiles?.elo ?? 1200,
+      matchesPlayed: m.profiles?.matches_played ?? 0,
+    };
+    if (m.team_id === homeTeamId) home.push(entry);
+    else away.push(entry);
+  }
+
+  const result: EloResult =
+    homeScore > awayScore ? "home" : homeScore < awayScore ? "away" : "draw";
+
+  const updates = computeEloUpdates(home, away, result);
+
+  // Insert elo_history in one batch
+  await admin.from("elo_history").insert(
+    updates.map((u) => ({
+      profile_id: u.profileId,
+      match_id:   matchId,
+      elo_before: u.eloBefore,
+      elo_after:  u.eloAfter,
+    }))
+  );
+
+  // Batch profile updates — build a map from the fetched members
+  const memberMap = new Map<string, { matches_played: number; wins: number; draws: number; losses: number }>();
+  for (const m of members as unknown as Array<{
+    profile_id: string;
+    profiles: { matches_played: number; wins: number; draws: number; losses: number } | null;
+  }>) {
+    memberMap.set(m.profile_id, {
+      matches_played: m.profiles?.matches_played ?? 0,
+      wins:           m.profiles?.wins           ?? 0,
+      draws:          m.profiles?.draws          ?? 0,
+      losses:         m.profiles?.losses         ?? 0,
+    });
+  }
+
+  await Promise.all(
+    updates.map((u) => {
+      const isHome = home.some((p) => p.profileId === u.profileId);
+      const wonField =
+        result === "draw" ? "draws"
+        : (result === "home" && isHome) || (result === "away" && !isHome) ? "wins"
+        : "losses";
+      const cur = memberMap.get(u.profileId);
+      if (!cur) return Promise.resolve();
+      return admin.from("profiles").update({
+        elo:            u.eloAfter,
+        matches_played: cur.matches_played + 1,
+        wins:           wonField === "wins"   ? cur.wins   + 1 : cur.wins,
+        draws:          wonField === "draws"  ? cur.draws  + 1 : cur.draws,
+        losses:         wonField === "losses" ? cur.losses + 1 : cur.losses,
+      }).eq("id", u.profileId);
+    })
+  );
+}
+
 export async function reportResultAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = reportResultSchema.safeParse({
-    matchId: formData.get("matchId"),
+    matchId:   formData.get("matchId"),
     homeScore: Number(formData.get("homeScore")),
     awayScore: Number(formData.get("awayScore")),
   });
@@ -27,101 +98,60 @@ export async function reportResultAction(_prev: ActionState, formData: FormData)
   const { data: { user } } = await userClient.auth.getUser();
   if (!user) return { error: "Inte inloggad" };
 
-  // Steg 1: uppdatera matchen via user-client → RLS verifierar captain-rollen.
-  const { data: updated, error: uErr } = await userClient
+  const { error: uErr } = await userClient
     .from("matches")
     .update({
-      home_score: parsed.data.homeScore,
-      away_score: parsed.data.awayScore,
-      status: "played",
-      played_at: new Date().toISOString(),
+      home_score:  parsed.data.homeScore,
+      away_score:  parsed.data.awayScore,
+      status:      "awaiting_confirmation",
       reported_by: user.id,
     })
-    .eq("id", parsed.data.matchId)
-    .select("id, home_team_id, away_team_id, tier")
-    .single();
+    .eq("id", parsed.data.matchId);
 
-  if (uErr || !updated) return { error: uErr?.message ?? "Kunde inte uppdatera match" };
-
-  // Casual → klart, ingen ELO.
-  if (updated.tier !== "ranked") {
-    revalidatePath(`/matches/${parsed.data.matchId}`);
-    revalidatePath("/matches");
-    return { ok: true };
-  }
-
-  // Steg 2: hämta spelarna i båda lagen och kör ELO-uppdatering med service-role.
-  const admin = createSupabaseAdminClient();
-  const { data: members, error: mErr } = await admin
-    .from("team_members")
-    .select("team_id, profile_id, profiles(elo, matches_played)")
-    .in("team_id", [updated.home_team_id, updated.away_team_id]);
-  if (mErr || !members) return { error: mErr?.message ?? "Kunde inte hämta lag" };
-
-  const home: PlayerForElo[] = [];
-  const away: PlayerForElo[] = [];
-  for (const m of members as unknown as Array<{
-    team_id: string;
-    profile_id: string;
-    profiles: { elo: number; matches_played: number } | null;
-  }>) {
-    const entry: PlayerForElo = {
-      profileId: m.profile_id,
-      elo: m.profiles?.elo ?? 1200,
-      matchesPlayed: m.profiles?.matches_played ?? 0,
-    };
-    if (m.team_id === updated.home_team_id) home.push(entry);
-    else away.push(entry);
-  }
-
-  const result: EloResult =
-    parsed.data.homeScore > parsed.data.awayScore
-      ? "home"
-      : parsed.data.homeScore < parsed.data.awayScore
-      ? "away"
-      : "draw";
-
-  const updates = computeEloUpdates(home, away, result);
-
-  // Persistera elo_history + profile.elo + räkneverk.
-  await admin.from("elo_history").insert(
-    updates.map((u) => ({
-      profile_id: u.profileId,
-      match_id: updated.id,
-      elo_before: u.eloBefore,
-      elo_after: u.eloAfter,
-    }))
-  );
-
-  // Uppdatera räknare per spelare.
-  for (const u of updates) {
-    const isHome = home.some((p) => p.profileId === u.profileId);
-    const wonField =
-      result === "draw"
-        ? "draws"
-        : (result === "home" && isHome) || (result === "away" && !isHome)
-        ? "wins"
-        : "losses";
-
-    const { data: current } = await admin
-      .from("profiles")
-      .select("matches_played, wins, draws, losses")
-      .eq("id", u.profileId)
-      .single();
-    if (!current) continue;
-    await admin
-      .from("profiles")
-      .update({
-        elo: u.eloAfter,
-        matches_played: current.matches_played + 1,
-        wins: wonField === "wins" ? current.wins + 1 : current.wins,
-        draws: wonField === "draws" ? current.draws + 1 : current.draws,
-        losses: wonField === "losses" ? current.losses + 1 : current.losses,
-      })
-      .eq("id", u.profileId);
-  }
-
+  if (uErr) return { error: uErr.message };
   revalidatePath(`/matches/${parsed.data.matchId}`);
+  revalidatePath("/matches");
+  return { ok: true };
+}
+
+export async function confirmResultAction(matchId: string): Promise<ActionState> {
+  const userClient = createSupabaseServerClient();
+  const { data: { user } } = await userClient.auth.getUser();
+  if (!user) return { error: "Inte inloggad" };
+
+  const admin = createSupabaseAdminClient();
+
+  const { data: match } = await admin
+    .from("matches")
+    .select("id, home_team_id, away_team_id, home_score, away_score, tier, reported_by, status")
+    .eq("id", matchId)
+    .single();
+  if (!match) return { error: "Matchen hittades inte" };
+  if (match.status !== "awaiting_confirmation") return { error: "Matchen väntar inte på bekräftelse" };
+
+  // Null-guard on scores before ELO calculation
+  if (match.home_score == null || match.away_score == null) {
+    return { error: "Resultat saknas — kontakta admin" };
+  }
+
+  const { data: cap } = await admin
+    .from("team_members")
+    .select("team_id")
+    .eq("profile_id", user.id)
+    .eq("role", "captain")
+    .in("team_id", [match.home_team_id, match.away_team_id]);
+  if (!cap?.length) return { error: "Bara captain kan bekräfta" };
+
+  await admin
+    .from("matches")
+    .update({ status: "played", played_at: new Date().toISOString(), confirmed_by: user.id })
+    .eq("id", matchId);
+
+  if (match.tier === "ranked") {
+    await applyElo(admin, match.id, match.home_team_id, match.away_team_id, match.home_score, match.away_score);
+  }
+
+  revalidatePath(`/matches/${matchId}`);
   revalidatePath("/matches");
   revalidatePath("/dashboard");
   return { ok: true };

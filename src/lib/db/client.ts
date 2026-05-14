@@ -23,4 +23,3 @@ const queryClient =
 if (process.env.NODE_ENV !== "production") globalForDb._pg = queryClient;
 
 export const db = drizzle(queryClient, { schema });
-export { schema };
