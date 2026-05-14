@@ -70,18 +70,18 @@ export default async function TeamPage({ params }: { params: { id: string } }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{team.name}</h1>
-          <p className="text-muted-foreground">{team.city ?? "—"} · {team.format}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl truncate">{team.name}</h1>
+          <p className="text-muted-foreground text-sm">{team.city ?? "—"} · {team.format}</p>
         </div>
-        <div className="flex items-center gap-2">
-          {team.is_open && <Badge variant="success">Öppen</Badge>}
+        <div className="flex items-center gap-2 shrink-0">
+          {team.is_open && <Badge variant="success" className="hidden sm:inline-flex">Öppen</Badge>}
           <JoinLeaveTeam teamId={team.id} isMember={isMember} isOpen={team.is_open} />
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Card>
           <CardHeader className="pb-2"><CardDescription>Lag-ELO</CardDescription></CardHeader>
           <CardContent><div className="text-3xl font-bold">{teamElo}</div></CardContent>

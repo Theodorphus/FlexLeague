@@ -49,7 +49,7 @@ export default async function MatchesPage() {
   return (
     <div className="space-y-6">
       {/* Sidhuvud */}
-      <div className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-6 py-8">
+      <div className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-4 py-6 sm:px-6 sm:py-8">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-purple-500/5 via-transparent to-transparent" />
         <div className="relative">
           <p className="text-sm font-medium text-purple-400 mb-1">Historik</p>

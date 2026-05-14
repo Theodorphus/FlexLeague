@@ -33,6 +33,22 @@
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-inter), system-ui, sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
+    /* Smidig scroll på iOS */
+    -webkit-overflow-scrolling: touch;
+    /* Förhindra text-resize på orientation change */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Minsta touch target-storlek: 44px (Apple HIG) */
+  button, a, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Undantag: inline-badges och spans som inte är klickbara */
+  span[class*="rounded-full"], span[class*="badge"] {
+    min-height: unset;
+    min-width: unset;
   }
 }
 

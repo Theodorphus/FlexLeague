@@ -63,6 +63,9 @@ const config: Config = {
         "fade-up":  "fade-up 0.5s ease forwards",
         "fade-in":  "fade-in 0.4s ease forwards",
       },
+      padding: {
+        "safe": "env(safe-area-inset-bottom, 0px)",
+      },
     },
   },
   plugins: [require("tailwindcss-animate")],

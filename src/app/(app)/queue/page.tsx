@@ -49,7 +49,7 @@ export default async function QueuePage() {
   return (
     <div className="space-y-6">
       {/* Sidhuvud */}
-      <div className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-6 py-8">
+      <div className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-4 py-6 sm:px-6 sm:py-8">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-amber-500/5 via-transparent to-transparent" />
         <div className="relative flex items-end justify-between gap-4 flex-wrap">
           <div>

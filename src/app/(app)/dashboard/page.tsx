@@ -56,7 +56,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Sidhuvud */}
-      <div className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-6 py-8">
+      <div className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-4 py-6 sm:px-6 sm:py-8">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent" />
         <div className="relative">
           <p className="text-sm font-medium text-primary mb-1">Välkommen tillbaka</p>
@@ -108,7 +108,7 @@ export default async function DashboardPage() {
       )}
 
       {/* Stats */}
-      <div className="grid gap-3 grid-cols-2 sm:grid-cols-5">
+      <div className="grid gap-2 grid-cols-2 sm:gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {STATS.map(({ label, value, color }) => (
           <div key={label} className="rounded-xl border border-border/60 bg-card px-4 py-5 text-center">
             <div className={`text-2xl font-extrabold tracking-tight ${color}`}>{value}</div>

@@ -53,7 +53,7 @@ export default async function PlayersPage({
   return (
     <div className="space-y-6">
       {/* Sidhuvud */}
-      <div className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-6 py-8">
+      <div className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-4 py-6 sm:px-6 sm:py-8">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-transparent" />
         <div className="relative flex items-end justify-between gap-4 flex-wrap">
           <div>
@@ -121,25 +121,24 @@ export default async function PlayersPage({
               return (
                 <div
                   key={p.id}
-                  className={`flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/40 ${isTop3 ? "bg-muted/20" : ""}`}
+                  className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:gap-4 sm:px-5 sm:py-3.5 ${isTop3 ? "bg-muted/20" : ""}`}
                 >
-                  <span className={`w-7 shrink-0 text-center text-sm font-bold tabular-nums ${RANK_STYLE[i] ?? "text-muted-foreground"}`}>
+                  <span className={`w-6 shrink-0 text-center text-sm font-bold tabular-nums sm:w-7 ${RANK_STYLE[i] ?? "text-muted-foreground"}`}>
                     {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold truncate">{p.display_name}</span>
-                      <span className="text-xs text-muted-foreground hidden sm:inline">@{p.username}</span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-semibold text-sm truncate">{p.display_name}</span>
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {p.city ?? "—"} · {p.matches_played} matcher · {winRate}% win rate
+                      {p.city ? `${p.city} · ` : ""}{p.matches_played} m · {winRate}%
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className={`hidden sm:inline rounded-full border px-2 py-0.5 text-xs ${POSITION_COLORS[p.position] ?? POSITION_COLORS.any}`}>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`hidden md:inline rounded-full border px-2 py-0.5 text-xs ${POSITION_COLORS[p.position] ?? POSITION_COLORS.any}`}>
                       {POSITION_LABELS[p.position] ?? p.position}
                     </span>
-                    <span className={`text-lg font-extrabold tabular-nums w-16 text-right ${isTop3 ? "text-primary" : "text-foreground"}`}>
+                    <span className={`text-base font-extrabold tabular-nums sm:text-lg ${isTop3 ? "text-primary" : "text-foreground"}`}>
                       {p.elo}
                     </span>
                   </div>
