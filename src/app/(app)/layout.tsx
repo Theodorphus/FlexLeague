@@ -14,18 +14,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, elo")
+    .select("display_name, elo, ticket_balance")
     .eq("id", user.id)
     .single();
 
   const isAdmin = user.email === ADMIN_EMAIL;
 
   const navLinks = [
-    { href: "/dashboard", label: "Dashboard" },
-    { href: "/players",   label: "Spelare" },
-    { href: "/teams",     label: "Lag" },
-    { href: "/queue",     label: "Kö" },
-    { href: "/matches",   label: "Matcher" },
+    { href: "/dashboard",          label: "Dashboard" },
+    { href: "/players",            label: "Spelare" },
+    { href: "/teams",              label: "Lag" },
+    { href: "/queue",              label: "Kö" },
+    { href: "/matches",            label: "Matcher" },
+    { href: "/matches/proposals",  label: "Spelförslag" },
+    { href: "/tickets",            label: "Biljetter" },
     ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
   ];
 
@@ -50,7 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               href="/profile"
               className="hidden text-sm text-muted-foreground hover:text-foreground transition-colors md:inline"
             >
-              {profile?.display_name} · {profile?.elo ?? 1200}
+              {profile?.display_name} · {profile?.elo ?? 1200} · {profile?.ticket_balance ?? 0} biljetter
             </Link>
             <form action={signOutAction}>
               <Button variant="ghost" size="sm" type="submit">Logga ut</Button>

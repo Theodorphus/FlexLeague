@@ -8,6 +8,9 @@ import { VenueSlotForm } from "./venue-slot-form";
 import { InterestActions } from "./interest-actions";
 import { MatchColorPicker } from "./match-color-picker";
 import { RunMatchmakingButton } from "../queue/run-mm";
+import { MatchProposalForm } from "./match-proposal-form";
+import { AddTicketsForm } from "./add-tickets-form";
+import { ProposalCancelButton } from "./proposal-cancel-button";
 import { ADMIN_EMAIL } from "@/lib/env";
 
 const DAY_LABELS: Record<string, string> = {
@@ -32,7 +35,7 @@ export default async function AdminPage() {
 
   const admin = createSupabaseAdminClient();
 
-  const [{ data: interests }, { data: slots }, { data: activeMatches }] = await Promise.all([
+  const [{ data: interests }, { data: slots }, { data: activeMatches }, { data: proposals }, { data: allPlayers }] = await Promise.all([
     admin
       .from("interest_matches")
       .select(`
@@ -53,6 +56,15 @@ export default async function AdminPage() {
       .in("status", ["pending", "scheduled"])
       .order("created_at", { ascending: false })
       .limit(20),
+    admin
+      .from("match_proposals")
+      .select("id, title, venue, scheduled_at, slots_total, slots_filled, status, price_per_slot")
+      .in("status", ["open", "confirmed"])
+      .order("scheduled_at", { ascending: true }),
+    admin
+      .from("profiles")
+      .select("id, username, display_name, ticket_balance")
+      .order("display_name", { ascending: true }),
   ]);
 
   return (
@@ -64,6 +76,76 @@ export default async function AdminPage() {
         </div>
         <RunMatchmakingButton />
       </div>
+
+      {/* Matchförslag (biljettbaserat) */}
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">Matchförslag – biljetter ({proposals?.length ?? 0})</h2>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Skapa matchförslag</CardTitle>
+              <CardDescription>Spelare tackar ja med sina biljetter.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <MatchProposalForm />
+            </CardContent>
+          </Card>
+
+          <div className="space-y-3">
+            {!proposals?.length && (
+              <p className="text-sm text-muted-foreground">Inga öppna matchförslag.</p>
+            )}
+            {proposals?.map((p: any) => (
+              <Card key={p.id}>
+                <CardHeader className="flex-row items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <CardTitle className="text-base">{p.title}</CardTitle>
+                    <CardDescription>
+                      {formatDateTime(p.scheduled_at)}{p.venue ? ` · ${p.venue}` : ""}
+                    </CardDescription>
+                    <p className="text-sm font-medium">
+                      {p.slots_filled}/{p.slots_total} platser · {p.price_per_slot} kr/st
+                    </p>
+                  </div>
+                  <div className="flex flex-col items-end gap-2 shrink-0">
+                    <Badge variant={p.status === "confirmed" ? "default" : "secondary"}>{p.status}</Badge>
+                    {p.status === "open" && (
+                      <ProposalCancelButton proposalId={p.id} />
+                    )}
+                  </div>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Manuell biljetthantering */}
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">Lägg till biljetter manuellt (Swish)</h2>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Påfyllning</CardTitle>
+              <CardDescription>Använd detta när en spelare swishat dig.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AddTicketsForm players={(allPlayers ?? []) as any} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Swish-instruktion</CardTitle>
+              <CardDescription>Skicka detta till spelare som vill betala via Swish.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p>Swish-nummer: <span className="font-mono font-semibold">070-XXX XX XX</span></p>
+              <p>Meddelande: <span className="font-mono">ditt användarnamn + antal biljetter</span></p>
+              <p className="text-xs text-muted-foreground">T.ex: &quot;johndoe 3&quot; för 3 biljetter (90 kr)</p>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
 
       {/* Intresse-matchningar */}
       <section className="space-y-4">

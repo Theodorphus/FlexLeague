@@ -30,6 +30,9 @@ export const slotStatus      = pgEnum("slot_status",      ["open", "applied", "b
 export const teamColor       = pgEnum("team_color",       ["white", "black", "red", "blue", "yellow", "green", "orange", "purple", "bib"]);
 export const bibSide         = pgEnum("bib_side",         ["home", "away", "both"]);
 export const inviteStatus    = pgEnum("invite_status",    ["pending", "accepted", "declined", "expired"]);
+export const proposalStatus  = pgEnum("proposal_status",  ["open", "confirmed", "cancelled"]);
+export const rsvpStatus      = pgEnum("rsvp_status",      ["accepted", "declined"]);
+export const ticketTxType    = pgEnum("ticket_tx_type",   ["purchase_stripe", "purchase_manual", "match_debit", "refund"]);
 
 export const profiles = pgTable(
   "profiles",
@@ -44,6 +47,7 @@ export const profiles = pgTable(
     wins:          integer("wins").notNull().default(0),
     draws:         integer("draws").notNull().default(0),
     losses:        integer("losses").notNull().default(0),
+    ticketBalance: integer("ticket_balance").notNull().default(0),
     createdAt:     timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt:     timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -223,6 +227,56 @@ export const eloHistory = pgTable(
   })
 );
 
+export const matchProposals = pgTable(
+  "match_proposals",
+  {
+    id:            uuid("id").primaryKey().defaultRandom(),
+    title:         text("title").notNull(),
+    venue:         text("venue"),
+    scheduledAt:   timestamp("scheduled_at", { withTimezone: true }).notNull(),
+    slotsTotal:    integer("slots_total").notNull().default(18),
+    slotsFilled:   integer("slots_filled").notNull().default(0),
+    pricePerSlot:  integer("price_per_slot").notNull().default(30),
+    status:        proposalStatus("status").notNull().default("open"),
+    createdBy:     uuid("created_by").notNull().references(() => profiles.id, { onDelete: "restrict" }),
+    createdAt:     timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt:     timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ statusIdx: index("match_proposals_status_idx").on(t.status, t.scheduledAt) })
+);
+
+export const proposalRsvps = pgTable(
+  "proposal_rsvps",
+  {
+    id:         uuid("id").primaryKey().defaultRandom(),
+    proposalId: uuid("proposal_id").notNull().references(() => matchProposals.id, { onDelete: "cascade" }),
+    profileId:  uuid("profile_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+    slots:      integer("slots").notNull().default(1),
+    status:     rsvpStatus("status").notNull().default("accepted"),
+    createdAt:  timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    uniq:        unique("proposal_rsvps_proposal_profile_unique").on(t.proposalId, t.profileId),
+    proposalIdx: index("proposal_rsvps_proposal_idx").on(t.proposalId),
+    profileIdx:  index("proposal_rsvps_profile_idx").on(t.profileId),
+  })
+);
+
+export const ticketTransactions = pgTable(
+  "ticket_transactions",
+  {
+    id:              uuid("id").primaryKey().defaultRandom(),
+    profileId:       uuid("profile_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+    amount:          integer("amount").notNull(),
+    type:            ticketTxType("type").notNull(),
+    stripeSessionId: text("stripe_session_id"),
+    proposalId:      uuid("proposal_id").references(() => matchProposals.id, { onDelete: "set null" }),
+    note:            text("note"),
+    createdAt:       timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ profileIdx: index("ticket_transactions_profile_idx").on(t.profileId, t.createdAt) })
+);
+
 export type Profile          = typeof profiles.$inferSelect;
 export type Team             = typeof teams.$inferSelect;
 export type TeamMember       = typeof teamMembers.$inferSelect;
@@ -232,4 +286,7 @@ export type InterestMatch    = typeof interestMatches.$inferSelect;
 export type VenueSlot        = typeof venueSlots.$inferSelect;
 export type SlotApplication  = typeof slotApplications.$inferSelect;
 export type TeamInvite       = typeof teamInvites.$inferSelect;
-export type EloHistory       = typeof eloHistory.$inferSelect;
+export type EloHistory           = typeof eloHistory.$inferSelect;
+export type MatchProposal        = typeof matchProposals.$inferSelect;
+export type ProposalRsvp         = typeof proposalRsvps.$inferSelect;
+export type TicketTransaction    = typeof ticketTransactions.$inferSelect;

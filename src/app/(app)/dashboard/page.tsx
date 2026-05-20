@@ -46,11 +46,11 @@ export default async function DashboardPage() {
     ? Math.round((profile.wins / profile.matches_played) * 100) : 0;
 
   const STATS = [
-    { label: "Poäng",    value: profile?.elo ?? 1200,          color: "text-primary" },
-    { label: "Matcher",  value: profile?.matches_played ?? 0,  color: "text-foreground" },
-    { label: "Vinster",  value: profile?.wins ?? 0,            color: "text-emerald-400" },
-    { label: "Win rate", value: `${winRate}%`,                 color: "text-foreground" },
-    { label: "Position", value: POSITION_LABELS[profile?.position ?? "any"] ?? "Valfri", color: "text-foreground" },
+    { label: "Poäng",     value: profile?.elo ?? 1200,          color: "text-primary" },
+    { label: "Matcher",   value: profile?.matches_played ?? 0,  color: "text-foreground" },
+    { label: "Vinster",   value: profile?.wins ?? 0,            color: "text-emerald-400" },
+    { label: "Win rate",  value: `${winRate}%`,                 color: "text-foreground" },
+    { label: "Biljetter", value: profile?.ticket_balance ?? 0,  color: "text-amber-400" },
   ];
 
   return (
